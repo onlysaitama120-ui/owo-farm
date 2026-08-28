@@ -1,0 +1,16 @@
+{
+  "name": "@owo-farming/scheduler",
+  "version": "0.1.0",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "bullmq": "^5.2.2",
+    "ioredis": "^5.4.1",
+    "@prisma/client": "^5.13.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5"
+  }
+}

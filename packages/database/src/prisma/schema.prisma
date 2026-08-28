@@ -1,0 +1,245 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+dataSource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TokenStatus {
+  VALID
+  INVALID
+  EXPIRED
+  RATE_LIMITED
+  PENDING_VALIDATION
+  REVOKED
+}
+
+enum AccountStatus {
+  IDLE
+  RUNNING
+  PAUSED
+  ERROR
+  OFFLINE
+  AUTH_REQUIRED
+}
+
+enum ExecutionStatus {
+  PENDING
+  RUNNING
+  SUCCESS
+  FAILED
+  RETRYING
+  CANCELLED
+  BLOCKED
+}
+
+enum FarmJobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  RETRYING
+  CANCELLED
+}
+
+enum OwOBotAction {
+  SEND_FRIEND_REQUEST
+  ACCEPT_FRIEND_REQUEST
+  OPEN_DMS
+  SEND_INITIAL_COMMAND
+  VERIFY_STATUS
+}
+
+enum ErrorSeverity {
+  INFO
+  WARNING
+  ERROR
+  CRITICAL
+}
+
+model Account {
+  id                  String          @id @default(cuid())
+  userId              String          @unique
+  username            String
+  discriminator       String?
+  avatar              String?
+
+  // Token fields (encrypted)
+  tokenEncrypted      String
+  tokenIv             String
+  tokenAuthTag        String
+  tokenStatus         TokenStatus     @default(PENDING_VALIDATION)
+  tokenLastValidated  DateTime        @default(now())
+  tokenExpiry         DateTime?
+  tokenMask           String
+
+  // OwO Bot Acceptance fields
+  owoBotAccepted      Boolean         @default(false)
+  owoBotAcceptedAt    DateTime?
+  owoBotFriendRequestSent     Boolean @default(false)
+  owoBotFriendRequestAccepted Boolean @default(false)
+  owoBotDMsOpen       Boolean         @default(false)
+  owoBotAcceptanceRetryCount Int     @default(0)
+  owoBotLastAttempt   DateTime?
+  owoBotNextAttempt   DateTime?
+
+  enabled             Boolean         @default(true)
+  status              AccountStatus   @default(IDLE)
+  configId            String?
+  config              FarmConfig?     @relation(fields: [configId], references: [id])
+
+  cooldowns           Json
+  commandQueue        Json
+  statistics          AccountStatistics?
+  errors              ErrorLog[]
+
+  executions          CommandExecution[]
+  jobs                FarmJob[]
+
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  guildId             String
+  guild               Guild           @relation(fields: [guildId], references: [id])
+}
+
+model OwOBotAcceptanceLog {
+  id          String   @id @default(cuid())
+  accountId   String
+  account     Account @relation(fields: [accountId], references: [id])
+  action      OwOBotAction
+  success     Boolean
+  error       String?
+  timestamp   DateTime @default(now())
+  retryCount  Int
+}
+
+model AccountStatistics {
+  id                         String   @id @default(cuid())
+  accountId                  String   @unique
+  account                    Account @relation(fields: [accountId], references: [id])
+  totalCommands              Int      @default(0)
+  successfulCommands         Int      @default(0)
+  failedCommands             Int      @default(0)
+  totalCooldownTime          Int      @default(0)
+  lastCommandAt              DateTime?
+  commandsPerDay             Json
+  tokenValidationCount       Int      @default(0)
+  tokenRefreshCount          Int      @default(0)
+  owoBotAcceptanceAttempts   Int      @default(0)
+  owoBotAcceptanceSuccesses Int      @default(0)
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+}
+
+model CommandExecution {
+  id                     String   @id @default(cuid())
+  accountId              String
+  account                Account @relation(fields: [accountId], references: [id])
+  command                String
+  args                   Json?
+  priority               Int      @default(0)
+  retryCount             Int      @default(0)
+  maxRetries             Int      @default(3)
+  backoffDelay           Int      @default(1000)
+  scheduledAt            DateTime
+  executedAt             DateTime?
+  completedAt            DateTime?
+  status                 ExecutionStatus @default(PENDING)
+  result                 Json?
+  error                  String?
+  duration               Int?
+  tokenStatusAtExecution TokenStatus?
+  rateLimitRemaining     Int?
+  rateLimitReset         DateTime?
+  owoBotAccepted         Boolean?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  jobId                  String?
+  job                    FarmJob? @relation(fields: [jobId], references: [id])
+}
+
+model Guild {
+  id            String   @id @default(cuid())
+  discordGuildId String   @unique
+  name          String
+  config        GuildConfig?
+  accounts      Account[]
+  auditLogs     AuditLog[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model GuildConfig {
+  id               String   @id @default(cuid())
+  guildId          String   @unique
+  guild            Guild    @relation(fields: [guildId], references: [id])
+  adminRoles       String[]
+  adminUsers       String[]
+  farmingEnabled   Boolean  @default(true)
+  maxAccounts      Int      @default(10)
+  defaultCooldown  Int      @default(30)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model FarmConfig {
+  id                 String   @id @default(cuid())
+  accountId          String   @unique
+  account            Account @relation(fields: [accountId], references: [id])
+  commands          Json
+  schedule          Json
+  randomDelay       Int?
+  cooldownMultiplier Float   @default(1.0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model FarmJob {
+  id                String   @id @default(cuid())
+  accountId         String
+  account           Account @relation(fields: [accountId], references: [id])
+  command           String
+  args              Json?
+  priority          Int      @default(0)
+  scheduledAt       DateTime
+  status            FarmJobStatus @default(PENDING)
+  retryCount        Int      @default(0)
+  maxRetries        Int      @default(3)
+  backoffDelay      Int      @default(1000)
+  tokenValidatedAt  DateTime?
+  owoBotCheckedAt   DateTime?
+  executionId       String?
+  execution         CommandExecution? @relation(fields: [executionId], references: [id])
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model ErrorLog {
+  id          String   @id @default(cuid())
+  accountId   String
+  account    Account @relation(fields: [accountId], references: [id])
+  errorType  String
+  message    String
+  stack      String?
+  command    String?
+  severity   ErrorSeverity
+  resolved   Boolean @default(false)
+  resolvedAt DateTime?
+  createdAt  DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  guildId   String
+  guild     Guild    @relation(fields: [guildId], references: [id])
+  action    String
+  userId    String
+  username  String
+  targetId  String?
+  details   Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+}

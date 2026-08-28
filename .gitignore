@@ -1,0 +1,15 @@
+# Ignore everything by default
+/*
+# Unignore our project directories and files
+!/.gitignore
+!/.env.example
+!/README.md
+!/docker-compose.yml
+!/apps/
+!/packages/
+!/prisma/
+
+# Unignore all contents inside the unignored directories
+!apps/**
+!packages/**
+!prisma/**

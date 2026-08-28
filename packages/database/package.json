@@ -1,0 +1,17 @@
+{
+  "name": "@owo-farming/database",
+  "version": "0.1.0",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "generate": "prisma generate",
+    "migrate": "prisma migrate dev"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.13.0",
+    "prisma": "^5.13.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5"
+  }
+}

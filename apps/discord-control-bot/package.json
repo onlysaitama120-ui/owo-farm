@@ -1,0 +1,21 @@
+{
+  "name": "discord-control-bot",
+  "version": "0.1.0",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/index.ts",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "discord.js": "^14.14.1",
+    "bullmq": "^5.2.2",
+    "dotenv": "^16.4.5",
+    "@prisma/client": "^5.13.0",
+    "ioredis": "^5.4.1",
+    "axios": "^1.6.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5"
+  }
+}

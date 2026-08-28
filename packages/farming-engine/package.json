@@ -1,0 +1,17 @@
+{
+  "name": "@owo-farming/farming-engine",
+  "version": "0.1.0",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.13.0",
+    "discord.js": "^14.14.1",
+    "ioredis": "^5.4.1",
+    "bullmq": "^5.2.2"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5"
+  }
+}
