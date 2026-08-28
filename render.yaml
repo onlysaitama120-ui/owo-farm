@@ -1,0 +1,52 @@
+services:
+  - type: web
+    name: owo-farm-api
+    env: node
+    plan: free
+    region: oregon
+    rootDir: apps/api
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: DATABASE_URL
+        fromSecret: true
+      - key: REDIS_URL
+        fromSecret: true
+      - key: ENCRYPTION_KEY
+        fromSecret: true
+      - key: DISCORD_BOT_TOKEN
+        fromSecret: true
+
+  - type: web
+    name: owo-farm-bot
+    env: node
+    plan: free
+    region: oregon
+    rootDir: apps/discord-control-bot
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: DATABASE_URL
+        fromSecret: true
+      - key: REDIS_URL
+        fromSecret: true
+      - key: ENCRYPTION_KEY
+        fromSecret: true
+      - key: DISCORD_BOT_TOKEN
+        fromSecret: true
+
+  - type: web
+    name: owo-farm-dashboard
+    env: node
+    plan: free
+    region: oregon
+    rootDir: apps/dashboard
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: DATABASE_URL
+        fromSecret: true
+      - key: REDIS_URL
+        fromSecret: true
+      - key: ENCRYPTION_KEY
+        fromSecret: true
